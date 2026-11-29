@@ -20,7 +20,7 @@ Durable decisions and constraints behind the current design, collected from past
 
 - **The extension is the only importer.** Kakao Maps list data is only reachable with the browser's Kakao Maps session, which the extension can use and the PWA and server cannot. It imports only when the user asks.
 - **The PWA is a read-only viewer** of the latest server snapshot. It does not create snapshots, so it never competes with the extension as an importer.
-- **The popup stays import-focused.** Account and data management (pull server data, sign out, clear local data) live on the options page.
+- **The popup stays import-focused.** It asks for nothing but a Kakao sign-in until there is a session; signed in, its header shows the sync status and an account button. The account page (who is signed in, sync details, theme, debug mode, clear local data, sign out) replaced the popup's settings view; see [extension-popup-account.md](extension-popup-account.md). The options page keeps its own copy of these controls.
 
 ## Authentication
 
