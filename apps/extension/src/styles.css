@@ -531,6 +531,7 @@ h1 {
 
 .section-head-inline h2 {
   margin-bottom: 0;
+  margin-right: auto;
 }
 
 .match-actions {
@@ -630,4 +631,76 @@ h1 {
 
 .compact-list.meta > li {
   align-items: flex-start;
+}
+
+.popup-shell.popup-sign-in {
+  padding-top: 32px;
+}
+
+.popup-header {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sync-status {
+  min-width: 0;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.sync-status .is-syncing {
+  color: var(--text);
+}
+
+.sync-status-error {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--danger-fg);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.sync-status-message {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.account-page-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.account-page-head h2 {
+  margin: 0;
+}
+
+.account-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.account-identity > div {
+  display: grid;
+  gap: 2px;
+}
+
+.account-identity .small-copy {
+  color: var(--muted);
+}
+
+.account-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--line);
 }

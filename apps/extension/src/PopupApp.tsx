@@ -12,12 +12,12 @@ import {
 } from "@kakao-lists/storage";
 import { HttpCloudSyncClient } from "@kakao-lists/sync";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AccountPage } from "./AccountPage";
 import {
   beginKakaoSignIn,
   beginMockSignIn,
   clearCloudSessionInBackground,
 } from "./authBridge";
-import { BuildDetails } from "./BuildDetails";
 import {
   readStoredCloudSession,
   requireCurrentCloudSession,
@@ -28,6 +28,8 @@ import {
   resolveKakaoFavoriteForPlace,
   updateKakaoFavoriteNote,
 } from "./kakaoMapsExtractor";
+import { PopupHeader } from "./PopupHeader";
+import { popupGate } from "./popupStatus";
 import { useDebugMode } from "./preferences";
 import {
   readThemePreference,
@@ -56,7 +58,7 @@ interface ActiveTabContext {
   openFolderId?: number;
 }
 
-type PopupView = "main" | "settings";
+type PopupView = "main" | "account";
 
 export default function PopupApp() {
   const [cloudSession, setCloudSession] = useState<CloudSession | null>(null);
@@ -878,8 +880,13 @@ export default function PopupApp() {
 
   useEffect(() => {
     void hydrate();
-    void hydrateActiveTab();
-  }, [hydrate, hydrateActiveTab]);
+  }, [hydrate]);
+
+  // Signed out, the popup leaves the active tab alone.
+  const signedIn = popupGate(cloudSession) === "app";
+  useEffect(() => {
+    if (signedIn) void hydrateActiveTab();
+  }, [signedIn, hydrateActiveTab]);
 
   useEffect(() => {
     if (!cloudSession || !cloudSync) {
@@ -925,14 +932,6 @@ export default function PopupApp() {
     });
   }, [placeMemberships]);
 
-  function openSettings() {
-    setView("settings");
-  }
-
-  function closeSettings() {
-    setView("main");
-  }
-
   async function clearSession() {
     if (isBusy) return;
     if (
@@ -968,318 +967,83 @@ export default function PopupApp() {
 
   if (!cloudSession) {
     return (
-      <main className="popup-shell">
-        <header className="popup-header">
-          <div className="popup-header-left">
-            {view === "settings" ? (
-              <button
-                className="icon-button"
-                aria-label="Back to main popup"
-                disabled={isBusy}
-                onClick={closeSettings}
-                title="Back to main popup"
-                type="button"
-              >
-                <span aria-hidden="true">←</span>
-              </button>
-            ) : null}
-          </div>
-          <div>
-            <div className="badge" aria-hidden="true">
-              &nbsp;
-            </div>
-          </div>
-          <div className="popup-header-actions">
-            {view === "settings" ? (
-              <span className="header-spacer" aria-hidden="true" />
-            ) : (
-              <button
-                className="icon-button"
-                aria-label="Options"
-                disabled={isBusy}
-                onClick={openSettings}
-                title="Options"
-                type="button"
-              >
-                <span aria-hidden="true">⚙</span>
-              </button>
-            )}
-          </div>
-        </header>
-        {view === "settings" ? (
-          <>
-            <section className="mini-panel settings-panel">
-              <div className="options-panel-section">
-                <div className="section-label">Appearance</div>
-                <fieldset
-                  className="segmented-control"
-                  aria-label="Theme preference"
-                >
-                  {(["system", "light", "dark"] as const).map((option) => (
-                    <button
-                      aria-pressed={themePreference === option}
-                      className={`segment${themePreference === option ? " is-active" : ""}`}
-                      key={option}
-                      onClick={() => updateThemePreference(option)}
-                      type="button"
-                    >
-                      {option}
-                    </button>
-                  ))}
-                </fieldset>
-              </div>
-              <div className="options-panel-section">
-                <div className="section-label">Developer</div>
-                <button
-                  aria-pressed={debugMode}
-                  className={`button toggle-button${debugMode ? " is-active" : ""}`}
-                  onClick={() => setDebugMode(!debugMode)}
-                  type="button"
-                >
-                  {debugMode ? "Debug mode: on" : "Debug mode: off"}
-                </button>
-                <p className="small-copy">
-                  Shows ownership and payload debug cards in the place view.
-                </p>
-              </div>
-              <BuildDetails />
-            </section>
-            {debugMode ? (
-              <section className="mini-panel options-debug-card">
-                <div className="section-label">Debug</div>
-                <ul className="options-list">
-                  <li>
-                    Register this exact Kakao redirect URI in Kakao Developers:
-                    <code>{redirectUri || "Unavailable"}</code>
-                  </li>
-                  <li>
-                    If the URI keeps changing after reinstalling the unpacked
-                    extension, set
-                    <code>EXTENSION_PUBLIC_KEY</code> before building so the
-                    extension id stays fixed.
-                  </li>
-                </ul>
-              </section>
-            ) : null}
-          </>
-        ) : (
-          <>
-            <div className="actions actions-stacked">
-              <button
-                className="button primary"
-                disabled={isBusy}
-                onClick={signIn}
-                type="button"
-              >
-                Sign in with Kakao
-              </button>
-              {mockAuthEnabled ? (
-                <button
-                  className="button"
-                  disabled={isBusy}
-                  onClick={signInWithMock}
-                  type="button"
-                >
-                  Use Mock Sign In
-                </button>
-              ) : null}
-            </div>
+      <main className="popup-shell popup-sign-in">
+        <h1 className="sign-in-title">Kakao Lists</h1>
+        <p className="copy">
+          Sign in with Kakao to see your saved lists from Kakao Map.
+        </p>
+        <div className="actions actions-stacked">
+          <button
+            className="button primary"
+            disabled={isBusy}
+            onClick={signIn}
+            type="button"
+          >
+            Sign in with Kakao
+          </button>
+          {mockAuthEnabled ? (
+            <button
+              className="button"
+              disabled={isBusy}
+              onClick={signInWithMock}
+              type="button"
+            >
+              Use Mock Sign In
+            </button>
+          ) : null}
+        </div>
 
-            {status === "error" ? (
-              <section className="mini-panel">
-                <h2>Sign-In Error</h2>
-                <p aria-live="polite" role="status">
-                  {message}
-                </p>
-              </section>
-            ) : null}
-          </>
-        )}
+        {status === "error" ? (
+          <section className="mini-panel">
+            <h2>Sign-In Error</h2>
+            <p aria-live="polite" role="status">
+              {message}
+            </p>
+          </section>
+        ) : null}
       </main>
     );
   }
 
   return (
     <main className="popup-shell">
-      <header className="popup-header">
-        <div className="popup-header-left">
-          {view === "settings" ? (
+      <PopupHeader
+        accountOpen={view === "account"}
+        lastSyncedAt={lastSyncedAt}
+        message={message}
+        onOpenAccount={() => setView("account")}
+        status={status}
+      />
+      {view === "account" ? (
+        <AccountPage
+          debugMode={debugMode}
+          isBusy={isBusy}
+          lastSynced={formatDate(lastSyncedAt)}
+          onBack={() => setView("main")}
+          onClearLocalData={() => void clearLocalData()}
+          onDebugModeChange={setDebugMode}
+          onPullServerData={() => void pullFromServer()}
+          onSignOut={() => void clearSession()}
+          onThemeChange={updateThemePreference}
+          redirectUri={redirectUri}
+          serverVersion={serverVersion}
+          session={cloudSession}
+          themePreference={themePreference}
+        />
+      ) : activeTab.kind === "place" ? (
+        <section className="mini-panel">
+          <div className="section-head-inline">
+            <h2>Saved In Lists</h2>
             <button
-              className="icon-button"
-              aria-label="Back to main popup"
-              disabled={isBusy}
-              onClick={closeSettings}
-              title="Back to main popup"
-              type="button"
-            >
-              <span aria-hidden="true">←</span>
-            </button>
-          ) : activeTab.kind === "place" ? (
-            <button
-              className="icon-button"
-              aria-label="Import from Kakao Maps"
+              className="stored-list-action"
               disabled={isBusy}
               onClick={() => void importFromKakaoMaps()}
+              aria-label="Import from Kakao Maps"
               title="Import from Kakao Maps"
               type="button"
             >
               <span aria-hidden="true">↓</span>
             </button>
-          ) : null}
-        </div>
-        <div>
-          <div className="badge" aria-hidden="true">
-            &nbsp;
-          </div>
-        </div>
-        <div className="popup-header-actions">
-          {view === "settings" ? (
-            <span className="header-spacer" aria-hidden="true" />
-          ) : (
-            <button
-              className="icon-button"
-              aria-label="Options"
-              disabled={isBusy}
-              onClick={openSettings}
-              title="Options"
-              type="button"
-            >
-              <span aria-hidden="true">⚙</span>
-            </button>
-          )}
-        </div>
-      </header>
-      {view === "settings" ? (
-        <>
-          <section className="mini-panel settings-panel">
-            <section className="options-panel-section">
-              <div className="section-label">Appearance</div>
-              <fieldset
-                className="segmented-control"
-                aria-label="Theme preference"
-              >
-                {(["system", "light", "dark"] as const).map((option) => (
-                  <button
-                    aria-pressed={themePreference === option}
-                    className={`segment${themePreference === option ? " is-active" : ""}`}
-                    key={option}
-                    onClick={() => updateThemePreference(option)}
-                    type="button"
-                  >
-                    {option}
-                  </button>
-                ))}
-              </fieldset>
-            </section>
-
-            <section className="options-panel-section">
-              <div className="section-label">Developer</div>
-              <button
-                aria-pressed={debugMode}
-                className={`button toggle-button${debugMode ? " is-active" : ""}`}
-                onClick={() => setDebugMode(!debugMode)}
-                type="button"
-              >
-                {debugMode ? "Debug mode: on" : "Debug mode: off"}
-              </button>
-              <p className="small-copy">
-                Shows ownership and payload debug cards in the place view.
-              </p>
-            </section>
-
-            <div className="actions actions-stacked">
-              <button
-                className="button primary"
-                disabled={isBusy}
-                onClick={() => void pullFromServer()}
-                type="button"
-              >
-                Pull Server Data
-              </button>
-              <button
-                className="button danger"
-                disabled={isBusy}
-                onClick={() => void clearLocalData()}
-                type="button"
-              >
-                Clear All Local Data
-              </button>
-            </div>
-
-            <section className="options-panel-section">
-              <div className="section-label">Session</div>
-              <p aria-live="polite" className="small-copy" role="status">
-                {message}
-              </p>
-
-              <ul className="compact-list meta">
-                <li>
-                  <strong>Status</strong>
-                  <span>{status}</span>
-                </li>
-                <li>
-                  <strong>Kakao user</strong>
-                  <span>{cloudSession.user.id}</span>
-                </li>
-                <li>
-                  <strong>Stored lists</strong>
-                  <span>{formatCountLabel(lists.length, "list", "lists")}</span>
-                </li>
-                <li>
-                  <strong>Last synced</strong>
-                  <span>{formatDate(lastSyncedAt)}</span>
-                </li>
-                <li>
-                  <strong>Server version</strong>
-                  <span>{serverVersion ?? "Unknown"}</span>
-                </li>
-              </ul>
-            </section>
-            <BuildDetails />
-          </section>
-          <section className="mini-panel options-signout-card">
-            <div className="section-label">Account</div>
-            <div className="actions actions-stacked settings-actions">
-              <button
-                className="button danger"
-                disabled={isBusy}
-                onClick={() => void clearSession()}
-                type="button"
-              >
-                Sign Out
-              </button>
-            </div>
-          </section>
-          {debugMode ? (
-            <section className="mini-panel options-debug-card">
-              <div className="section-label">Debug</div>
-              <ul className="options-list">
-                <li>
-                  The extension popup signs in through
-                  `chrome.identity.launchWebAuthFlow`.
-                </li>
-                <li>
-                  Register this exact Kakao redirect URI in Kakao Developers:
-                  <code>{redirectUri}</code>
-                </li>
-                <li>
-                  If the URI keeps changing after reinstalling the unpacked
-                  extension, set
-                  <code>EXTENSION_PUBLIC_KEY</code> before building so the
-                  extension id stays fixed.
-                </li>
-                <li>
-                  Clearing local data removes the extension cache and local
-                  device id only. It does not delete the server snapshot.
-                </li>
-              </ul>
-            </section>
-          ) : null}
-        </>
-      ) : activeTab.kind === "place" ? (
-        <section className="mini-panel">
-          <div className="section-head-inline">
-            <h2>Saved In Lists</h2>
             <button
               className="stored-list-action"
               disabled={isBusy}
