@@ -638,7 +638,6 @@ h1 {
 }
 
 .popup-header {
-  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -664,10 +663,24 @@ h1 {
 }
 
 .sync-status-message {
-  flex-basis: 100%;
-  margin: 0;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-color: var(--danger-line);
   font-size: 0.88rem;
   line-height: 1.45;
+}
+
+.sync-status-message[hidden] {
+  display: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 .account-page-head {

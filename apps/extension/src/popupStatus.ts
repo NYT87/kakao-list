@@ -28,3 +28,13 @@ export function syncStatusLabel(
       return `Synced ${relative.format(-Math.floor(seconds / size), unit)}`;
   return "Synced just now";
 }
+
+/** What the header's live region says when the status changes from `previous` to `next`. */
+export function statusAnnouncement(
+  previous: SyncStatus,
+  next: SyncStatus,
+): string {
+  if (next === "syncing") return "Syncing…";
+  if (next === "error") return "Sync failed";
+  return next === "ready" && previous === "syncing" ? "Synced" : "";
+}

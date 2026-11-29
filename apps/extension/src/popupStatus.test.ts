@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { popupGate, syncStatusLabel } from "./popupStatus";
+import { popupGate, statusAnnouncement, syncStatusLabel } from "./popupStatus";
 
 const session = {
   token: "token",
@@ -37,4 +37,15 @@ it("describes the sync status for the popup header", () => {
   );
   // A clock behind the server's timestamp still reads as fresh.
   assert.equal(syncStatusLabel("ready", ago(-30), now), "Synced just now");
+});
+
+it("announces status changes, not the ticking clock or a quiet start", () => {
+  assert.equal(statusAnnouncement("idle", "syncing"), "Syncing…");
+  assert.equal(statusAnnouncement("syncing", "ready"), "Synced");
+  assert.equal(statusAnnouncement("syncing", "error"), "Sync failed");
+  assert.equal(statusAnnouncement("ready", "error"), "Sync failed");
+  // Opening the popup with a live session is not news.
+  assert.equal(statusAnnouncement("idle", "ready"), "");
+  assert.equal(statusAnnouncement("ready", "ready"), "");
+  assert.equal(statusAnnouncement("ready", "idle"), "");
 });

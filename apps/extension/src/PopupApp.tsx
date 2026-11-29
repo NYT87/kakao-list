@@ -28,7 +28,7 @@ import {
   resolveKakaoFavoriteForPlace,
   updateKakaoFavoriteNote,
 } from "./kakaoMapsExtractor";
-import { PopupHeader } from "./PopupHeader";
+import { PopupHeader, StatusMessage } from "./PopupHeader";
 import { popupGate } from "./popupStatus";
 import { useDebugMode } from "./preferences";
 import {
@@ -89,6 +89,7 @@ export default function PopupApp() {
   >({});
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [view, setView] = useState<PopupView>("main");
+  const accountButton = useRef<HTMLButtonElement>(null);
   const [themePreference, setThemePreference] = useState<ThemePreference>(() =>
     readThemePreference(),
   );
@@ -845,11 +846,10 @@ export default function PopupApp() {
         throw new Error("Clipboard access is unavailable in this browser.");
       }
 
+      // A copy isn't a sync, so the header's sync status stays as it is.
       await navigator.clipboard.writeText(note);
-      setStatus("ready");
       setMessage("Kakao note copied to the clipboard.");
     } catch (error) {
-      setStatus("error");
       setMessage(error instanceof Error ? error.message : "Copy failed.");
     }
   }
@@ -942,7 +942,6 @@ export default function PopupApp() {
     try {
       await clearCloudSessionInBackground();
     } catch (error) {
-      setStatus("error");
       setMessage(
         error instanceof Error
           ? error.message
@@ -1008,6 +1007,7 @@ export default function PopupApp() {
   return (
     <main className="popup-shell">
       <PopupHeader
+        accountButtonRef={accountButton}
         accountOpen={view === "account"}
         lastSyncedAt={lastSyncedAt}
         message={message}
@@ -1019,7 +1019,11 @@ export default function PopupApp() {
           debugMode={debugMode}
           isBusy={isBusy}
           lastSynced={formatDate(lastSyncedAt)}
-          onBack={() => setView("main")}
+          message={message}
+          onBack={() => {
+            setView("main");
+            accountButton.current?.focus();
+          }}
           onClearLocalData={() => void clearLocalData()}
           onDebugModeChange={setDebugMode}
           onPullServerData={() => void pullFromServer()}
@@ -1028,6 +1032,7 @@ export default function PopupApp() {
           redirectUri={redirectUri}
           serverVersion={serverVersion}
           session={cloudSession}
+          status={status}
           themePreference={themePreference}
         />
       ) : activeTab.kind === "place" ? (
@@ -1055,9 +1060,7 @@ export default function PopupApp() {
               <span aria-hidden="true">↻</span>
             </button>
           </div>
-          <p aria-live="polite" className="small-copy" role="status">
-            {message}
-          </p>
+          <StatusMessage message={message} status={status} />
           {placeMemberships.length === 0 ? (
             <p>
               That place is not present in the currently stored snapshot. Pull

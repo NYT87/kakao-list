@@ -1,10 +1,13 @@
-import type { CloudSession } from "@kakao-lists/domain";
-import { useState } from "react";
+import type { CloudSession, SyncStatus } from "@kakao-lists/domain";
+import { useEffect, useRef, useState } from "react";
 import { BuildDetails } from "./BuildDetails";
+import { StatusMessage } from "./PopupHeader";
 import type { ThemePreference } from "./theme";
 
 interface AccountPageProps {
   session: CloudSession;
+  status: SyncStatus;
+  message: string;
   lastSynced: string;
   serverVersion: number | null;
   themePreference: ThemePreference;
@@ -21,6 +24,8 @@ interface AccountPageProps {
 
 export function AccountPage({
   session,
+  status,
+  message,
   lastSynced,
   serverVersion,
   themePreference,
@@ -36,6 +41,10 @@ export function AccountPage({
 }: AccountPageProps) {
   const { nickname, profileImageUrl } = session.user;
   const [imageFailed, setImageFailed] = useState(false);
+  // Only what happens after the page opens is news here.
+  const [messageOnOpen] = useState(message);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
 
   return (
     <>
@@ -49,8 +58,14 @@ export function AccountPage({
         >
           <span aria-hidden="true">←</span>
         </button>
-        <h2>Account</h2>
+        <h2 ref={heading} tabIndex={-1}>
+          Account
+        </h2>
       </div>
+
+      {message !== messageOnOpen ? (
+        <StatusMessage message={message} status={status} />
+      ) : null}
 
       <section className="mini-panel settings-panel">
         <div className="account-identity">
